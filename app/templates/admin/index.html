@@ -1,0 +1,166 @@
+{% from "site/macros.html" import site_name %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
+    <title>{{ site_name }} · 项目管理</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+    <script defer src="{{ url_for('static', filename='js/project-art.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/github-import.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/github-update.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/projects.js') }}"></script>
+</head>
+<body>
+<div id="desk">
+    <div class="scenery" aria-hidden="true"><canvas id="mountains" width="1070" height="870"></canvas></div>
+    <div class="workspace">
+        <aside class="identity">
+            <a class="brand" href="{{ url_for('admin.index') }}" lang="en">{{ site_name }}</a>
+            <nav class="tabs" aria-label="后台导航">
+                <a href="{{ url_for('admin.index') }}" aria-current="page">项目</a>
+                <a href="{{ url_for('devlog.index_view') }}">开发日志</a>
+                <a href="{{ url_for('reaction.index_view') }}">互动</a>
+                <a href="{{ url_for('user.index_view') }}">用户</a>
+            </nav>
+            <div class="tools">
+                <a href="{{ url_for('main.index') }}" target="_blank" rel="noopener" class="plain"><span data-icon="eye"></span>查看网站</a><i></i>
+                <button class="icon" id="theme" aria-label="切换深色"></button>
+            </div>
+        </aside>
+        <main class="content">
+            <div class="topline">
+                <h1 id="heading">项目管理</h1>
+                <div class="create-actions">
+                    <button type="button" class="btn secondary" id="github" aria-label="从 GitHub 导入">
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+                        GitHub 导入
+                    </button>
+                    <button type="button" class="btn" id="add"><span data-icon="plus"></span><span>新建<span class="add-tail">项目</span></span></button>
+                </div>
+            </div>
+            <div class="bar">
+                <div class="filters" role="group" aria-label="展示状态"></div>
+                <div class="searchbox"><span data-icon="search"></span><input type="search" id="search" aria-label="搜索项目" placeholder="搜索项目"></div>
+                <button type="button" class="icon" id="find" aria-label="打开搜索" data-icon="search"></button>
+                <button type="button" class="plain" id="hide-search">取消</button>
+            </div>
+            <section id="items" aria-labelledby="heading"></section>
+            <section id="suggestions" aria-label="可导入的项目资料" hidden></section>
+            <footer class="foot">
+                <span><span data-icon="screen"></span>{% if config.LOCAL_PREVIEW %}仅本机可见{% else %}{{ current_user.username }}{% endif %}</span>
+                <a href="{{ url_for('auth.logout') }}">退出登录</a>
+            </footer>
+        </main>
+    </div>
+</div>
+<div id="menu" hidden></div>
+<dialog id="github-import" aria-labelledby="import-title">
+    <div class="modal-top">
+        <h2 id="import-title">从 GitHub 导入</h2>
+        <button type="button" id="close-import" class="icon" data-icon="x" aria-label="关闭导入"></button>
+    </div>
+    <form id="repo-form" novalidate autocomplete="off">
+        <label class="field">公开仓库地址
+            <input type="text" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="500" id="repo-url"
+                placeholder="https://github.com/owner/repository" autofocus>
+        </label>
+        <p id="repo-help" class="hint">也可以填 owner/repository。读取项目简介、技术栈和已有页面，保存前可自由修改。</p>
+        <p id="repo-message" role="status" hidden></p>
+        <div id="repo-result" hidden></div>
+    </form>
+    <div class="actions">
+        <button type="button" class="plain" id="cancel-import">取消</button>
+        <button type="submit" class="btn" form="repo-form" id="read-repo">读取仓库</button>
+    </div>
+</dialog>
+<dialog id="sheet" aria-labelledby="editor-title">
+    <div class="modal-top">
+        <h2 id="editor-title"></h2>
+        <button type="button" id="check-source" class="plain" hidden><span data-icon="reset"></span>从源仓库更新</button>
+        <span id="update-pending" role="status" hidden></span>
+        <button type="button" class="icon" id="close-editor" data-icon="x" aria-label="关闭编辑"></button>
+    </div>
+    <form id="form-body" autocomplete="off" novalidate>
+        <section>
+            <div class="field-tools">
+                <strong>基本信息</strong>
+                <div class="tabs-mini" aria-label="编辑语言" role="group">
+                    <button type="button" data-lang="0" aria-pressed="true">中文</button>
+                    <button type="button" data-lang="1" aria-pressed="false">英文</button>
+                </div>
+            </div>
+            <div class="fields">
+                <label class="field" data-locale="0">项目名称<input name="title" maxlength="140" required placeholder="输入项目名称"></label>
+                <label class="field" data-locale="1" hidden>英文名称<input name="title_en" maxlength="140" placeholder="留空沿用中文名称"></label>
+                <label class="field"><span>项目路径</span>
+                    <span class="slug"><span>/project/</span><input name="slug" maxlength="140" placeholder="留空按名称生成" spellcheck="false"></span>
+                </label>
+                <label class="field">版本说明<input name="edition" maxlength="80" placeholder="选填"></label>
+                <div class="fields multi">
+                    <label class="field">开发状态<select name="stage">
+                        <option value="developing">开发中</option>
+                        <option value="completed">已完成</option>
+                    </select></label>
+                    <label class="field">完成进度（%）<input name="progress" type="number" min="0" max="100" inputmode="numeric" placeholder="选填"></label>
+                </div>
+            </div>
+        </section>
+        <section>
+            <div class="field-tools module-head"><strong>页面模块</strong><span class="hint">展开编辑 · 按顺序展示</span></div>
+            <div id="modules"></div>
+            <div class="add-modules">
+                <button type="button" data-insert="feature" class="btn secondary small">＋ 功能介绍</button>
+                <button type="button" data-insert="visualization" class="btn secondary small">＋ 可视化</button>
+                <button type="button" data-insert="screenshot" class="btn secondary small">＋ 截图</button>
+                <button type="button" data-insert="credit" class="btn secondary small">＋ 致谢</button>
+            </div>
+        </section>
+    </form>
+    <div class="modal-error" role="alert" hidden id="errors"></div>
+    <div class="actions">
+        <button type="button" class="plain" id="try"><span data-icon="eye"></span>预览</button>
+        <label class="choice"><input type="checkbox" id="shown">前台展示</label>
+        <button type="submit" form="form-body" class="btn" id="save">保存修改</button>
+    </div>
+</dialog>
+<dialog id="github-update" aria-labelledby="update-title">
+    <div class="modal-top">
+        <h2 id="update-title">从源仓库更新</h2>
+        <button type="button" id="close-update" class="icon" data-icon="x" aria-label="关闭比对"></button>
+    </div>
+    <div id="update-body">
+        <p id="update-repo"></p>
+        <p id="update-status" role="status"></p>
+        <div id="update-changes"></div>
+        <p id="update-notes" class="hint" hidden></p>
+    </div>
+    <div class="actions">
+        <span id="update-count" aria-live="polite"></span>
+        <button type="button" class="plain" id="cancel-update">取消</button>
+        <button type="button" class="btn" id="apply-update" disabled>应用到编辑器</button>
+    </div>
+</dialog>
+<dialog id="confirm" aria-labelledby="question">
+    <h2 id="question"></h2><p id="explain"></p>
+    <div class="actions">
+        <button type="button" class="plain" id="no">取消</button>
+        <button type="button" class="btn" id="yes">确认</button>
+    </div>
+</dialog>
+<dialog id="showcase" aria-label="项目预览">
+    <div class="modal-top">
+        <button type="button" class="plain" id="exit-preview"><span data-icon="x"></span><span id="return-label">返回管理</span></button>
+        <span class="middle" id="preview-label">项目预览</span>
+        <div class="tabs-mini" role="group" aria-label="预览宽度">
+            <button type="button" data-size="full" aria-pressed="true"><span data-icon="screen"></span>桌面</button>
+            <button type="button" data-size="phone" aria-pressed="false"><span data-icon="phone"></span>手机</button>
+        </div>
+    </div>
+    <div id="preview-scroll"><iframe id="preview" title="项目详情预览" allowfullscreen></iframe></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script id="state" type="application/json">{{ editor_state()|tojson }}</script>
+</body>
+</html>

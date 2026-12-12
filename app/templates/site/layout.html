@@ -1,0 +1,34 @@
+{% extends "site/base.html" %}
+{% block body %}
+{% set compact = not (projects or project or poems) %}
+<div class="page{{ ' compact' if compact }}">
+    <header class="identity">
+        <h1><a href="{{ url_for('main.index') }}" class="name" lang="en">{{ site_name }}</a></h1>
+        {% block bio %}
+        <p class="bio">
+            <span data-locale="zh">我写代码研究市场，<br>也做些自己用的小工具。</span>
+            <span data-locale="en">I study markets and build tools I use every day.</span>
+        </p>
+        {% endblock %}
+        {% if poems %}
+        <nav class="sections" aria-label="导航" data-label-en="Navigation">
+            <a href="{{ url_for('main.index') }}" aria-current="{{ 'location' if project else 'page' }}">
+                {{ t("项目", "Projects") if projects or project else t("首页", "Home") }}
+            </a>
+            <a href="{{ url_for('main.poetry') }}">{{ t("诗词", "Poetry") }}</a>
+        </nav>
+        {% endif %}
+    </header>
+    <div class="preferences">
+        {% if not compact %}<a class="contact" href="mailto:576716309@qq.com" aria-label="发邮件" data-label-en="Email">{{ icon("mail") }}</a>{% endif %}
+        {{ preferences() }}
+    </div>
+    <main>{% block content %}{% endblock %}</main>
+    {% if quote %}
+    <a class="signature" lang="zh-CN" href="{{ poems[0].url }}">
+        <span>{{ quote }}</span>
+        <small>{{ poems[0].author }} · {{ poems[0].pattern or poems[0].title }} {{ icon("open") }}</small>
+    </a>
+    {% endif %}
+</div>
+{% endblock %}

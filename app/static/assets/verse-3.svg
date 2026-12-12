@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#c77550"/><stop offset=".65" stop-color="#f4c789"/><stop offset="1" stop-color="#e4a264"/></linearGradient>
+    <filter id="grain"><feTurbulence baseFrequency=".5" numOctaves="4"/></filter>
+    <g id="bird"><path fill="#5e3940" d="M0 0q19-6 35 5 9-11 27-14-14 6-19 17l-6 3 4 5-8-4-5-1Q17 1 0 0Z"/></g>
+    <g id="leaf"><path fill="#ab4636" d="M0 0q7-23 20-28l-1 9 20-9-6 8 15 6q-16 3-21 11l-5-3Q10 2 0 0Z"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h600v380H0z"/>
+  <circle cx="361" cy="151" r="78" fill="#ffe1a6"/>
+  <path fill="#cf8559" d="m0 164 78 25 24-7 75 18 69 26 62-9 60 19 100-25 49-30 41 6 42-24v217H0Z"/>
+  <path fill="#a85643" d="m0 191 69 13 71 39 96 12 76 29 47 15 59-5 69-20 61-3 52-26v135H0Z"/>
+  <path fill="#823f3b" d="m600 208-58 23-55 2-55 24-43 13-73 38-95 48 303-23 76 10Z"/>
+  <path fill="#56323a" d="m0 239 34 7 59 26 49-3 35 16 77 15 41 22 65 9 56 21 24 28H0Zm600 36-59 23-31 5-52 36-54 19-38 22h234Z"/>
+  <g stroke="#482d36" fill="none" stroke-linecap="round">
+    <path stroke-width="19" d="M32-12q9 64 53 82t95 12"/>
+    <path stroke-width="8" d="M115 81q47 16 88-14t90-22M79 71q32 25 33 71t30 63M165 84q36 53 84 47"/>
+    <path stroke-width="3.5" d="M202 73q12-6 38 14M252 49q17-12 19-31m-47 111q17-14 29-16M107 119q12 15 37 9m-24 47q-4 9-29 24"/>
+  </g>
+  <use href="#leaf" transform="translate(236 86) rotate(49)"/>
+  <use href="#leaf" transform="translate(250 112) rotate(4) scale(.75)"/>
+  <use href="#leaf" transform="translate(245 131) rotate(80) scale(.83)"/>
+  <use href="#leaf" transform="translate(143 127) rotate(49)"/>
+  <use href="#leaf" transform="translate(125 182) rotate(-18)"/>
+  <use href="#leaf" transform="translate(142 203) rotate(86) scale(.9)"/>
+  <use href="#leaf" transform="translate(94 196) rotate(148) scale(.8)"/>
+  <use href="#leaf" transform="translate(289 45) rotate(28)"/>
+  <use href="#leaf" transform="translate(302 45) rotate(86) scale(.7)"/>
+  <use href="#leaf" transform="translate(219 226) rotate(157) scale(.6)"/>
+  <use href="#bird" transform="translate(320 144) rotate(-4) scale(1.1)"/>
+  <use href="#bird" transform="translate(396 113) rotate(9) scale(.74)"/>
+  <use href="#bird" transform="translate(415 159) rotate(-10) scale(.52)"/>
+  <path opacity=".2" filter="url(#grain)" d="M0 0h600v380H0z"/>
+</svg>

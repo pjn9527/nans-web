@@ -1,15 +1,31 @@
 # [修改 1] 头部导入部分：新增 requests, Response, stream_with_context
-from flask import jsonify, request, current_app, render_template, Response, stream_with_context
+from flask import abort, jsonify, request, current_app, render_template, Response, stream_with_context
 from app.main import bp
+from app.main.poetry import public_poems, reading_selection, signature
+from app.main.showcase import ordered_projects, project_profile, public_fields, visible
 from app.models import Project, DevLog, Reaction, db
 import sqlalchemy as sa
 from hashlib import md5
 import requests  # <--- 必须导入这个库
 
-@bp.route('/')
+def published_projects():
+    return ordered_projects().where(Project.is_published.is_(True))
+
+
+def public_logs(project):
+    if not visible(project_profile(project), 'logs'):
+        return []
+    return db.session.scalars(sa.select(DevLog).where(DevLog.project_id == project.id)
+                              .order_by(DevLog.timestamp.desc(), DevLog.id.desc())).all()
+
+
 @bp.route('/index')
+@bp.route('/')
 def index():
-    return render_template('index.html')
+    poems = public_poems()
+    projects = db.session.scalars(published_projects()).all()
+    return render_template('site/home.html', projects=projects, poems=poems,
+                           selection=reading_selection(poems), quote=signature(poems))
 
 # 辅助函数：生成访客指纹
 def get_visitor_hash():
@@ -20,32 +36,27 @@ def get_visitor_hash():
 
 @bp.route('/api/projects', methods=['GET'])
 def get_projects():
-    query = sa.select(Project).order_by(Project.timestamp.desc())
-    projects = db.session.scalars(query).all()
-    data = [p.to_dict() for p in projects]
+    projects = db.session.scalars(published_projects()).all()
+    data = [public_fields(p) for p in projects]
     return jsonify(data)
 
 @bp.route('/api/projects/<int:id>', methods=['GET'])
 def get_project_detail(id):
-    project = db.session.get(Project, id)
+    project = db.session.scalar(published_projects().where(Project.id == id))
     if not project:
         return jsonify({'error': 'Project not found'}), 404
     
     project.views += 1
     db.session.commit()
 
-    logs = db.session.scalars(
-        sa.select(DevLog).where(DevLog.project_id == id).order_by(DevLog.timestamp.desc())
-    ).all()
-
-    data = project.to_dict()
-    data['logs'] = [log.to_dict() for log in logs]
+    data = public_fields(project)
+    data['logs'] = [log.to_dict() for log in public_logs(project)]
     return jsonify(data)
 
 @bp.route('/api/logs/<int:id>/react', methods=['POST'])
 def react_log(id):
     dev_log = db.session.get(DevLog, id)
-    if not dev_log:
+    if not dev_log or not dev_log.project.is_published or not visible(project_profile(dev_log.project), 'logs'):
         return jsonify({'error': 'DevLog not found'}), 404
     
     data = request.get_json()
@@ -79,29 +90,24 @@ def react_log(id):
 
 @bp.route('/project/<slug>')
 def project_detail(slug):
-    query = sa.select(Project).where(Project.slug == slug)
-    project = db.session.scalar(query)
-    
-    # 【核心修改点】
+    return show_project(db.session.scalar(published_projects().where(Project.slug == slug)))
+
+
+@bp.get('/project/id/<int:project_id>')
+def project_by_id(project_id):
+    return show_project(db.session.scalar(published_projects().where(Project.id == project_id)))
+
+
+def show_project(project):
     if not project:
-        # 原代码：return render_template('errors/404.html'), 404
-        # 修改为：返回 JSON，彻底避免 500 报错
-        return jsonify({
-            'error': 'Project not found', 
-            'message': f'The project "{slug}" does not exist or has been removed.'
-        }), 404
+        abort(404)
 
     # 浏览量 +1
     project.views += 1
     db.session.commit()
     
-    # 获取开发日志
-    logs = db.session.scalars(
-        sa.select(DevLog).where(DevLog.project_id == project.id).order_by(DevLog.timestamp.desc())
-    ).all()
-    
-    # 正常情况依然渲染详情页模板
-    return render_template('project_detail.html', project=project, logs=logs)
+    return render_template('site/project.html', project=project, logs=public_logs(project),
+                           poems=public_poems())
 
 # [修改 2] 底部新增：Bing 图片代理路由
 # 这就是解决内地访问背景图白屏的关键代码

@@ -1,0 +1,52 @@
+{% set site_name = "PJN' portfolio" %}
+
+{% macro t(zh, en) -%}
+<span data-locale="zh">{{ zh }}</span><span data-locale="en">{{ en }}</span>
+{%- endmacro %}
+
+{% macro title(poem) -%}
+{{ poem.pattern }}{% if poem.pattern and poem.title %} · {% endif %}{{ poem.title }}
+{%- endmacro %}
+
+{% macro icon(name) -%}
+{% set path = {
+    'next': 'M4 12h16m-7-7 7 7-7 7',
+    'back': 'M20 12H4m7-7-7 7 7 7',
+    'open': 'M5 19 19 5M6 5H19V18',
+    'expand': 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+    'shrink': 'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5',
+    'moon': 'M20.8 14.1A9.3 9.3 0 0 1 9.9 3.2 9.2 9.2 0 1 0 20.8 14.1Z',
+    'sun': 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4',
+    'mail': 'M3 5h18v14H3ZM3 6l9 7 9-7',
+    'play': 'M7 4l12 8-12 8Z',
+    'pause': 'M8 5v14M16 5v14',
+    'left': 'M15 5l-7 7 7 7',
+    'right': 'M9 5l7 7-7 7'
+} %}
+<svg class="icon icon-{{ name }}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ path[name] }}"/></svg>
+{%- endmacro %}
+
+{% macro preferences() -%}
+<button type="button" data-action="language" aria-label="Switch to English">{{ t("EN", "中") }}</button>
+<button type="button" data-action="theme" aria-label="切换深色">{{ icon("moon") }}{{ icon("sun") }}</button>
+{%- endmacro %}
+
+{% macro project_status(project) -%}
+{% if development_stage(project) == "completed" %}
+<span class="complete">{{ t("已完成", "Completed") }}</span>
+{% else %}
+<span>{{ t("开发中", "In development") }}{% if project.progress %} · {{ project.progress }}%{% endif %}</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro project_summary(project, profile) -%}
+{% if (project.description or profile.description_en) and visible(profile, 'summary') %}
+<p class="summary">{{ t(project.description or profile.description_en, profile.description_en or project.description) }}</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro tech_stack(profile) -%}
+{% if profile.stack and visible(profile, 'stack') %}
+<ul class="stack">{% for tech in profile.stack %}<li>{{ tech }}</li>{% endfor %}</ul>
+{% endif %}
+{%- endmacro %}

@@ -1,0 +1,43 @@
+{% extends "site/layout.html" %}
+{% from "site/macros.html" import project_status, project_summary, tech_stack %}
+{% block content %}
+{% if projects %}
+    <h2 class="heading">{{ t("项目选集", "Selected work") }}</h2>
+    {% for item in projects %}
+    {% set profile = project_profile(item) %}
+    {% set cover = item.image_url if visible(profile, 'cover') else none %}
+    <a class="work {{ 'featured' if projects|length == 1 else 'entry' }}{{ ' no-cover' if not cover }}" href="{{ url_for('main.project_detail', slug=item.slug) if item.slug else url_for('main.project_by_id', project_id=item.id) }}">
+        {% if cover %}<img class="cover" alt="" src="{{ cover }}">{% endif %}
+        <div>
+            <div class="work-meta">{{ project_status(item) }}{% if profile.edition %}<span>{{ profile.edition }}</span>{% endif %}</div>
+            <h3>{{ t(item.title, profile.title_en or item.title) }}</h3>
+            {{ project_summary(item, profile) }}
+            {% if projects|length == 1 %}{{ tech_stack(profile) }}{% endif %}
+        </div>
+        {% if projects|length == 1 %}
+        <span class="read-project">{{ t("查看项目", "View project") }} {{ icon("next") }}</span>
+        {% else %}{{ icon("next") }}{% endif %}
+    </a>
+    {% endfor %}
+{% elif selection %}
+    <h2 class="heading">{{ t("诗词选读", "Selected poetry") }}</h2>
+    {% for poem in selection %}
+    <a class="entry poem" href="{{ poem.url }}" lang="zh-CN">
+        <img class="cover" alt="" src="{{ url_for('static', filename='assets/verse-' ~ loop.index ~ '.svg') }}">
+        <div>
+            <h3>{{ title(poem) }}</h3>
+            <div class="byline">{{ poem.author }}</div>
+            <p>{{ poem.excerpt }}</p>
+        </div>
+        {{ icon("next") }}
+    </a>
+    {% endfor %}
+    <a class="all-poems" href="{{ url_for('main.poetry') }}">
+        {{ t("全部诗词", "All poems") }} <span class="count">{{ poems|length }}</span> {{ icon("next") }}
+    </a>
+{% else %}
+    <div class="empty">
+        <a href="mailto:576716309@qq.com">{{ icon("mail") }} {{ t("邮件联系", "Get in touch") }}</a>
+    </div>
+{% endif %}
+{% endblock %}

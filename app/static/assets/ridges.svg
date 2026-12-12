@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" preserveAspectRatio="none">
+  <defs>
+    <filter id="paper" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence baseFrequency=".05 .13" numOctaves="3" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="13" xChannelSelector="R" yChannelSelector="B"/>
+    </filter>
+  </defs>
+  <g filter="url(#paper)">
+    <path fill="#74a49c" d="M-12 87 42 100 79 82 103 90 150 72 222 128 279 113 330 136 362 104 400 97 476 59 534 77 680 48 740 67V320H-12Z"/>
+    <path fill="#508982" d="M-12 145 32 137 63 156 109 141 200 163 244 133 291 156 327 167 395 121 449 135 469 120 504 122 581 99 740 122V320H-12Z"/>
+    <path fill="#316e70" d="M-12 160 60 173 108 198 166 202 260 185 296 181 358 220 420 207 536 151 603 145 704 101 740 133V320H-12Z"/>
+    <path fill="#28555b" d="M-12 194 47 224 94 228 116 243 210 269 274 256 326 272 387 233 421 225 468 231 553 194 636 200 740 186V320H-12Z"/>
+  </g>
+</svg>

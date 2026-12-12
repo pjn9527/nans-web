@@ -1,0 +1,18 @@
+{% from "site/macros.html" import icon, preferences, site_name, t, title %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>{% block page_title %}{{ site_name }}{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='assets/favicon.ico') }}">
+    <script src="{{ url_for('static', filename='js/preferences.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/jiannan.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

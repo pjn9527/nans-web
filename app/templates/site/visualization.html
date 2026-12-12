@@ -1,0 +1,58 @@
+{% set document = block.document %}
+{% set pending = document and document.content and preview %}
+{% set app_url = block.url or (url_for('main.preview_document') if pending else url_for('main.project_document', token=document.token)) %}
+{% set embed = block.mode == 'embed' %}
+{% set title_zh = block.heading[0] or block.heading[1] or "交互看板" %}
+{% set title_en = block.heading[1] or block.heading[0] or "Interactive dashboard" %}
+<section class="viz" data-mode="{{ block.mode }}" {% if document %}data-file{% endif %}
+    {% if embed %}style="--viz-height: {{ block.height }}px" data-fallback="{{ block.fallback or block.poster }}"
+    {% if block.embed_param %}data-embed-param{% endif %}
+    {% if block.wait_ready %}data-wait{% endif %}{% endif %}>
+    {% if pending %}
+    <form class="viz-upload" method="post" enctype="multipart/form-data" action="{{ app_url }}" target="_blank" hidden>
+        <input type="hidden" name="csrf_token" value="{{ file_csrf }}">
+        <input type="hidden" name="content" value="{{ document.content }}">
+    </form>
+    {% endif %}
+    <header class="viz-bar">
+        <h3>{{ t(title_zh, title_en) }}</h3>
+        <div class="viz-tools">
+            {% if embed %}
+            <button type="button" class="viz-static" hidden>
+                {{ t("查看截图", "Snapshot") if block.fallback or block.poster else t("收起", "Close") }}
+            </button>
+            {% if block.fullscreen %}
+            <button type="button" class="viz-size" aria-pressed="false" hidden>
+                <span>{{ icon("expand") }} {{ t("全屏", "Full screen") }}</span>
+                <span>{{ icon("shrink") }} {{ t("退出全屏", "Exit full screen") }}</span>
+            </button>
+            {% endif %}
+            {% endif %}
+            <a class="viz-link" href="{{ app_url }}" rel="noopener noreferrer" target="_blank">
+                {{ t("独立打开", "Open app") }} {{ icon("open") }}
+            </a>
+        </div>
+    </header>
+    {% if embed %}
+    <div class="viz-stage">
+        <div class="viz-still">
+            <img alt="{{ title_zh }}" {% if block.poster %}src="{{ block.poster }}"{% else %}hidden{% endif %}>
+            <div class="viz-controls">
+                <div class="viz-feedback" role="status">
+                    <span data-msg="loading" hidden>{{ t("正在加载看板…", "Loading dashboard…") }}</span>
+                    <span data-msg="error" hidden>{{ t("看板暂时无法加载，可尝试独立打开。", "Dashboard unavailable. Try opening it in a new tab.") }}</span>
+                </div>
+                <button type="button" class="viz-start" hidden>
+                    {{ icon("play") }}
+                    <span data-msg="start">{{ t("加载交互看板", "Load dashboard") }}</span>
+                    <span data-msg="retry" hidden>{{ t("重新加载", "Retry") }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% elif block.poster %}
+    <a class="viz-poster" href="{{ app_url }}" rel="noopener noreferrer" target="_blank">
+        <img src="{{ block.poster }}" loading="lazy" alt="{{ title_zh }}">
+    </a>
+    {% endif %}
+</section>

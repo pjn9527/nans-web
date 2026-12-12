@@ -1,0 +1,13 @@
+{% extends "site/layout.html" %}
+{% block page_title %}{{ "404" if missing else "诗词" }} · {{ site_name }}{% endblock %}
+{% block bio %}{% endblock %}
+{% block content %}
+    <div class="empty">
+        {% if missing %}
+        <h2>404 · {{ t("找不到这个页面", "Page not found") }}</h2>
+        {% else %}
+        <h2>{{ t("暂无公开诗词", "No published poems yet") }}</h2>
+        {% endif %}
+        <a href="{{ url_for('main.index') }}">{{ icon("back") }} {{ t("返回首页", "Return home") }}</a>
+    </div>
+{% endblock %}

@@ -39,6 +39,13 @@ def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
 
+    release = os.environ.get('NANS_SITE_REVISION', '')
+    if len(release) == 40 and all(c in '0123456789abcdef' for c in release):
+        @app.after_request
+        def tag_release(response):
+            response.headers['X-Nans-Release'] = release
+            return response
+
     # 1. 初始化核心插件
     db.init_app(app)
     migrate.init_app(app, db)
@@ -66,10 +73,6 @@ def create_app(config_class=Config):
     # --- 注册 User ---
     if '用户管理' not in existing_views:
         admin.add_view(SecureModelView(User, db.session, name='用户管理'))
-    
-    # --- 注册 Project ---
-    if '作品管理' not in existing_views:
-        admin.add_view(SecureModelView(Project, db.session, name='作品管理'))
     
     # --- 【修改点】注册 DevLog (替代旧的 ProjectUpdate) ---
     if '开发日志' not in existing_views:

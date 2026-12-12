@@ -1,0 +1,89 @@
+{% extends "site/layout.html" %}
+{% from "site/macros.html" import project_status, project_summary, tech_stack %}
+{% block page_title %}{{ project.title }} · {{ site_name }}{% endblock %}
+{% block head %}
+    {% if not preview and logs %}<script defer src="{{ url_for('static', filename='js/reactions.js') }}"></script>{% endif %}
+    {% if visible(project_profile(project), 'visualization') %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/visualization.css') }}">
+    <script defer src="{{ url_for('static', filename='js/visualization.js') }}"></script>
+    {% endif %}
+{% endblock %}
+
+{% macro bilingual(pair) %}{{ t(pair[0] or pair[1], pair[1] or pair[0]) }}{% endmacro %}
+{% macro cover() %}<img class="cover" alt="" src="{{ project.image_url }}">{% endmacro %}
+{% macro journal() %}
+<section class="journal">
+    <h2>{{ t("开发日志", "Dev log") }}</h2>
+    {% for log in logs %}
+    <article>
+        <time>{{ log.timestamp.strftime('%Y-%m-%d') }}</time>
+        <p>{{ log.content }}</p>
+        {% if not preview %}
+        <div class="reactions" data-url="{{ url_for('main.react_log', id=log.id) }}">
+            {% set totals = log.reactions_summary %}
+            {% for key, emoji in [('fire','🔥'), ('rocket','🚀'), ('heart','❤️')] %}
+            <button type="button" data-type="{{ key }}">{{ emoji }} <span>{{ totals[key] }}</span></button>
+            {% endfor %}
+            <small role="alert" hidden>{{ t("提交失败，请重试", "Could not save. Try again.") }}</small>
+        </div>
+        {% endif %}
+    </article>
+    {% endfor %}
+</section>
+{% endmacro %}
+
+{% block content %}
+    {% set profile = project_profile(project) %}
+    {% set modules = profile.modules|rejectattr('hidden')|list %}
+    {% if standalone %}
+    <a class="back" href="{{ url_for('admin.index') }}">{{ icon("back") }} {{ t("返回项目管理", "Manage projects") }}</a>
+    {% else %}
+    <a class="back" href="{{ url_for('main.index') }}">{{ icon("back") }} {{ t("项目选集", "Projects") }}</a>
+    {% endif %}
+    <article class="story">
+        {% if modules and modules[0].type == "cover" and project.image_url %}{{ cover() }}{% endif %}
+        <div class="stats">
+            {{ project_status(project) }}
+            {% if standalone %}<span>{{ t("项目预览", "Preview") if project.is_published else t("草稿预览", "Draft preview") }}</span>{% endif %}
+            {% if profile.edition %}<span>{{ profile.edition }}</span>{% endif %}
+            <span class="views">{{ t("浏览", "Views") }} {{ project.views }}</span>
+        </div>
+        <h2>{{ t(project.title, profile.title_en or project.title) }}</h2>
+        {% for block in modules %}
+            {% if block.type == "cover" and not loop.first and project.image_url %}
+                {{ cover() }}
+            {% elif block.type == "summary" %}
+                {{ project_summary(project, profile) }}
+            {% elif block.type == "stack" %}
+                {{ tech_stack(profile) }}
+            {% elif block.type == "links" %}
+                {% set source_label = t("在 GitHub 查看源码", "View on GitHub") if (project.source_link or '').startswith('https://github.com/') else t("源仓库", "Repository") %}
+                {% for link, label in [(project.demo_link, t("查看演示", "Demo")), (project.source_link, source_label)] %}
+                {% if link and link.lower().startswith(('https://', 'http://')) %}
+                <a class="project-link" target="_blank" rel="noreferrer noopener" href="{{ link }}">{{ label }} {{ icon("open") }}</a>
+                {% endif %}
+                {% endfor %}
+            {% elif block.type == "feature" and (block.heading|join or block.body|join) %}
+                <section class="feature">
+                    {% if block.heading|join %}<h3>{{ bilingual(block.heading) }}</h3>{% endif %}
+                    {% if block.body|join %}<p>{{ bilingual(block.body) }}</p>{% endif %}
+                </section>
+            {% elif block.type == "screenshot" and block.src %}
+                <figure class="screenshot">
+                    <img src="{{ block.src }}" alt="{{ block.caption[0] or block.caption[1] }}">
+                    {% if block.caption|join %}<figcaption>{{ bilingual(block.caption) }}</figcaption>{% endif %}
+                </figure>
+            {% elif block.type == "visualization" and (block.url or block.document) %}
+                {% include "site/visualization.html" %}
+            {% elif block.type == "credit" and (block.name or block.text|join) %}
+                <div class="credit">
+                    {{ bilingual(block.text) }}
+                    {% if block.url %}<a href="{{ block.url }}" target="_blank" rel="noreferrer noopener">{{ block.name or block.url }} {{ icon("open") }}</a>
+                    {% else %}{{ block.name }}{% endif %}
+                </div>
+            {% elif block.type == "logs" and logs %}
+                {{ journal() }}
+            {% endif %}
+        {% endfor %}
+    </article>
+{% endblock %}

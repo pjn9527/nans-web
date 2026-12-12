@@ -47,6 +47,13 @@ htmlcov/
 logs/
 *.sqlite3
 *.db
+*.db-*
+*.sqlite*
+*.pem
+*.key
+*.pfx
+*.zip
+private/
 *.dump
 
 # === 数据文件夹 ===

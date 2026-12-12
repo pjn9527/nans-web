@@ -1,0 +1,7 @@
+boot.sh text eol=lf
+Dockerfile text eol=lf
+migrations/versions/*.py text eol=lf
+ops/*.py text eol=lf
+# Check the two existing CRLF files without rewriting their original line endings.
+.gitignore whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+app/__init__.py whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -7,12 +7,12 @@ WORKDIR /app
 # 3. 复制依赖清单并安装
 # 技巧：先复制 requirements.txt 再 pip install，利用 Docker 缓存加速构建
 COPY requirements.txt requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt && \
-    pip install gunicorn
+RUN pip install --no-cache-dir -r requirements.txt
 
 # 4. 复制项目所有代码到容器里
 COPY app app
 COPY migrations migrations
+COPY ops/verify_site.py ops/
 COPY microblog.py config.py boot.sh ./
 
 # 5. 给启动脚本赋予“可执行权限”

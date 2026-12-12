@@ -55,6 +55,8 @@ class Project(db.Model):
     is_published: so.Mapped[bool] = so.mapped_column(default=True)
     timestamp: so.Mapped[datetime] = so.mapped_column(index=True, default=lambda: datetime.now(timezone.utc))
     progress: so.Mapped[int] = so.mapped_column(sa.Integer, default=0)
+    display_order: so.Mapped[int] = so.mapped_column(default=0, server_default="0")
+    page_content: so.Mapped[Optional[dict]] = so.mapped_column(sa.JSON(none_as_null=True))
 
     # 【Phase 5 新增】统计浏览量
     views: so.Mapped[int] = so.mapped_column(sa.Integer, default=0)

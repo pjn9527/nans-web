@@ -1,0 +1,42 @@
+{
+  "gemini-local-archiver": {
+    "project": {
+      "title": "Gemini Local Archiver",
+      "description": "把 Gemini 长对话整理成带目录的 PDF，直接保存到 Windows 桌面。",
+      "source_link": "https://github.com/pjn9527/Gemini-Local-Archiver-Public",
+      "image_url": "/static/assets/gemini-local-archiver.svg",
+      "progress": 100
+    },
+    "description_en": "Save long Gemini conversations to your Windows desktop as PDFs with a clickable table of contents.",
+    "edition": "WSL Edition",
+    "stack": ["Chrome / Edge", "WSL 2", "Flask", "WeasyPrint"],
+    "sections": [
+      {
+        "heading": ["翻到想找的那一页", "Find the right page"],
+        "body": [
+          "一段对话聊了几十轮，再找某个回答就得反复滚动。归档后的 PDF 带有目录和书签，点一下就能跳到对应的段落。长代码块也会随正文分页。",
+          "Jump to an earlier answer using the linked table of contents or PDF bookmarks. Long code blocks continue across pages."
+        ]
+      },
+      {
+        "heading": ["在本机完成排版", "Render locally"],
+        "body": [
+          "Chrome 或 Edge 扩展提取对话，WSL 2 里的 Python 服务负责接收内容，再交给 WeasyPrint 排版。服务启动时会自动配置扩展的连接地址。",
+          "A Chrome or Edge extension reads the conversation. A Python service running in WSL 2 configures the extension’s connection at startup and renders the PDF locally with WeasyPrint."
+        ]
+      },
+      {
+        "heading": ["接着上次归档", "Archive incrementally"],
+        "body": [
+          "再次归档时，工具会识别已经保存的对话。对话改名后，本地文件名也会跟着更新。",
+          "The archiver recognizes conversations it has saved before. When a chat is renamed, its local filename is updated too."
+        ]
+      }
+    ],
+    "credit": {
+      "name": "Sxuan-Coder/gemini_chat_export",
+      "url": "https://github.com/Sxuan-Coder/gemini_chat_export",
+      "text": ["对话解析和浏览器扩展结构改编自", "Chat parsing and the extension structure are adapted from"]
+    }
+  }
+}
