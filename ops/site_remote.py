@@ -23,7 +23,7 @@ LEGACY = "my-backend"
 MARKET = "tv_cme_bridge"
 HTTPS_ADDRESS = "127.0.0.1"
 OWNER = "site.nans.revision"
-HEAD = "c15f4b928aa3"
+HEAD = "e9b732df914c"
 DOCKER = ["docker"]
 DEFAULT = b"proxy_pass http://flask-app:5000;"
 NAME = r"nans-site-[0-9a-f]{12}-[0-9a-f]{8}"
@@ -528,7 +528,8 @@ def rollout(action, revision, payload, migrate, baseline, weekend):
     if active["revision"] == revision and action == "publish":
         log("ALREADY_LIVE " + revision)
         return
-    check(db["version"] in ("a32e975c3d2e", "b738d42ecf91", HEAD), "Unreviewed production schema")
+    check(db["version"] in ("a32e975c3d2e", "b738d42ecf91", "c15f4b928aa3", "d8e2a604b731", HEAD),
+          "Unreviewed production schema")
     check(action == "stage" or db["version"] == HEAD or migrate,
           "Schema upgrade required. Inspect stage first, then use publish --migrate")
     relative = db["relative"]

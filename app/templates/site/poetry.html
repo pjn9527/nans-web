@@ -5,32 +5,49 @@
     <script defer src="{{ url_for('static', filename='js/poetry.js') }}"></script>
 {% endblock %}
 {% block body %}
-<div class="reader{{ ' single' if poems|length < 2 }}" data-current="{{ current.id }}" data-site-name="{{ site_name }}">
+<div class="reader{{ ' single' if poems|length < 2 }}{{ ' wide' if not current.translation }}"
+     data-current="{{ current.id }}" data-language="{{ current.language }}" data-site-name="{{ site_name }}">
     <nav class="book-bar" aria-label="诗词阅读" data-label-en="Reader">
         <a href="{{ url_for('main.index') }}" class="home">{{ icon("back") }} {{ t("首页", "Home") }}</a>
         <button type="button" data-panel="catalog" aria-expanded="false" aria-controls="catalog">{{ t("目录", "Index") }}</button>
-        <button type="button" data-panel="notes" aria-expanded="false" aria-controls="notes">{{ t("译注", "Notes") }}</button>
+        <button type="button" data-action="layout" aria-controls="original" hidden></button>
+        <button type="button" data-panel="translation" aria-expanded="false" aria-controls="translation"
+                {% if not current.translation %}hidden{% endif %}>{{ t("译文", "Translation") }}</button>
         {{ preferences() }}
         <button type="button" class="play" aria-pressed="false" aria-label="开始轮播" disabled>{{ icon("play") }}{{ icon("pause") }}</button>
     </nav>
     <aside id="catalog" aria-label="诗词目录" data-label-en="Poem index">
         <div class="search-box">
-            <input type="search" id="search" aria-label="检索题名、词牌、作者或原文"
-                   data-label-en="Search titles, tune names, poets or text" placeholder="检索标题、作者或原文" autocomplete="off">
-            <div class="sort">
-                <button type="button" data-sort="default" aria-pressed="true">{{ t("默认", "Default") }}</button>
-                <button type="button" data-sort="author" aria-pressed="false">{{ t("按作者", "Poet") }}</button>
-                <button type="button" data-sort="pattern" aria-pressed="false">{{ t("按词牌", "Tune") }}</button>
+            <input type="search" id="search" aria-label="搜索题目、作者、原文或译文"
+                   data-label-en="Search titles, poets, text or translations" placeholder="搜索题目、作者或诗句" autocomplete="off">
+            <div class="languages" role="group" aria-label="原文语言" data-label-en="Poem language">
+                <button type="button" data-lang="" aria-pressed="true">{{ t("全部", "All") }}</button>
+                <button type="button" data-lang="zh" aria-pressed="false">{{ t("中文", "Chinese") }}</button>
+                <button type="button" data-lang="en" aria-pressed="false">{{ t("英文", "English") }}</button>
+                <output id="match-count">{{ poems|length }}</output>
+            </div>
+            <div class="filters">
+                <select id="author-filter" aria-label="按作者筛选" data-label-en="Filter by poet">
+                    <option value="">全部作者</option>
+                </select>
+                <select id="sort" aria-label="目录排序" data-label-en="Sort poems">
+                    <option value="default">默认排序</option>
+                    <option value="author">按作者</option>
+                    <option value="pattern">按词牌</option>
+                </select>
             </div>
         </div>
-        <div class="index-list" lang="zh-CN">
+        <div class="index-list">
             {% for poem in poems %}
-            <a class="index-item" href="{{ poem.url }}" data-id="{{ poem.id }}" {% if poem == current %}aria-current="page"{% endif %}>
+            <a class="index-item" href="{{ poem.url }}" data-id="{{ poem.id }}" lang="{{ poem.language }}" {% if poem == current %}aria-current="page"{% endif %}>
                 <strong>{{ title(poem) }}</strong><small>{{ poem.author }}</small>
             </a>
             {% endfor %}
         </div>
-        <div class="no-match" hidden>{{ t("没有匹配的诗词", "No matching poems") }}</div>
+        <div class="no-match" hidden>
+            <p>{{ t("没有匹配的诗词", "No matching poems") }}</p>
+            <button type="button" class="reset">{{ t("清除筛选", "Clear filters") }}</button>
+        </div>
         <a class="book-signature" href="{{ url_for('main.index') }}" aria-label="返回首页" data-label-en="Return home">
             <strong>PANJIANNAN.SITE</strong><small>ENGINEERED &amp; CURATED</small>
         </a>
@@ -38,37 +55,27 @@
     <main class="stage">
         <div class="watermark" aria-hidden="true">{{ current.pattern }}</div>
         <button type="button" class="turn prev" aria-label="上一首" data-label-en="Previous poem">{{ icon("left") }}</button>
-        <div class="text-window">
-            <div id="original" lang="zh-CN" aria-label="原文" data-label-en="Original poem">{{ current.content }}</div>
+        <div class="text-window" tabindex="0" role="region" aria-label="原文" data-label-en="Original poem">
+            <div id="original" lang="{{ current.language }}">{{ current.content }}</div>
         </div>
         <button type="button" class="turn next" aria-label="下一首" data-label-en="Next poem">{{ icon("right") }}</button>
         <div class="progress" aria-hidden="true"></div>
         <div class="no-results" hidden>
             <p>{{ t("没有匹配的诗词", "No matching poems") }}</p>
-            <button type="button" class="reset">{{ t("清除搜索", "Clear search") }}</button>
+            <button type="button" class="reset">{{ t("清除筛选", "Clear filters") }}</button>
         </div>
     </main>
     <aside class="details">
-        <header class="poem-header" lang="zh-CN" aria-live="polite" aria-atomic="true">
+        <header class="poem-header" lang="{{ current.language }}" aria-live="polite" aria-atomic="true">
             <h1>{{ title(current) }}</h1>
             <div class="author">{{ current.author }}</div>
         </header>
-        <div id="notes">
-            <div class="annotation" aria-live="polite" lang="zh-CN" hidden>
-                <strong></strong><p></p>
-            </div>
-            <div class="translation">
-                <h2>✦ {{ t("白话译文", "Modern Chinese") }}</h2>
-                <p lang="zh-CN">{{ current.translation }}</p>
-            </div>
-            <div class="all-notes" hidden>
-                <h2>✦ {{ t("字词注释", "Annotations") }}</h2>
-                <dl lang="zh-CN"></dl>
-            </div>
-            <p class="no-notes" hidden>{{ t("本篇暂无译注", "No notes for this poem") }}</p>
-        </div>
+        <section id="translation" tabindex="0" aria-labelledby="translation-heading" {% if not current.translation %}hidden{% endif %}>
+            <h2 id="translation-heading"><span aria-hidden="true">✦</span> {{ t("译文", "Chinese translation") }}</h2>
+            <p lang="zh-CN">{{ current.translation }}</p>
+        </section>
     </aside>
-    <nav class="strip" aria-label="接下来可读的诗词" data-label-en="Up next" lang="zh-CN"></nav>
+    <nav class="strip" aria-label="接下来可读的诗词" data-label-en="Up next"></nav>
 </div>
 <script type="application/json" id="collection">{{ poems|tojson }}</script>
 {% endblock %}

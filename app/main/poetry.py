@@ -1,22 +1,21 @@
 """The site consumes one public, read-only collection, independent of its source."""
 import re
 
-from flask import abort, current_app, jsonify, render_template, url_for
+from flask import abort, jsonify, render_template, url_for
 
+from app import db
 from app.main import bp
+from app.models import Poem
 
 
 def public_poems():
-    """Return only reader fields. The preview supplies PUBLIC_POEMS, never an upstream library."""
-    result = []
-    for entry in current_app.config.get("PUBLIC_POEMS", ()):
-        poem = {key: entry.get(key) or "" for key in
-                ("id", "title", "pattern", "author", "content", "translation")}
-        poem["annotations"] = {word: note for word, note in (entry.get("annotations") or {}).items()
-                               if word and note and word in poem["content"]}
-        poem["url"] = url_for("main.poetry", poem_id=poem["id"])
-        result.append(poem)
-    return result
+    """Use the same ordered, public fields for the homepage, reader and JSON."""
+    query = (db.select(Poem.id, Poem.title, Poem.pattern, Poem.author,
+                       Poem.content, Poem.translation, Poem.language)
+             .where(Poem.is_published.is_(True))
+             .order_by(Poem.display_order, Poem.id))
+    return [dict(row, url=url_for("main.poetry", poem_id=row["id"]))
+            for row in db.session.execute(query).mappings()]
 
 
 def reading_selection(poems):
@@ -32,14 +31,17 @@ def reading_selection(poems):
     if len(selected) < 3:
         selected.extend([p for p in poems if p not in selected][:3 - len(selected)])
     for poem in selected:
-        first = re.split(r"(?<=[。？！])", poem["content"].strip(), maxsplit=1)[0]
-        poem["excerpt"] = first if len(first) <= 26 else first[:25] + "…"
+        first = re.split(r"(?<=[。？！])|\n", poem["content"].strip(), maxsplit=1)[0]
+        limit = 60 if poem["language"] == "en" else 26
+        poem["excerpt"] = first if len(first) <= limit else first[:limit - 1] + "…"
     return selected
 
 
 def signature(poems):
     if not poems:
         return ""
+    if poems[0]["language"] == "en":
+        return poems[0]["content"].strip().split("\n")[-1]
     parts = re.findall(r"[^，。；？！、\s]+[。？！]?", poems[0]["content"])
     return parts[-1] if parts else ""
 

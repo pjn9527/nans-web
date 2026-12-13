@@ -25,7 +25,7 @@
     </div>
     <main>{% block content %}{% endblock %}</main>
     {% if quote %}
-    <a class="signature" lang="zh-CN" href="{{ poems[0].url }}">
+    <a class="signature" lang="{{ poems[0].language }}" href="{{ poems[0].url }}">
         <span>{{ quote }}</span>
         <small>{{ poems[0].author }} · {{ poems[0].pattern or poems[0].title }} {{ icon("open") }}</small>
     </a>

@@ -19,6 +19,8 @@ REVISIONS = {
     "a32e975c3d2e": "44ed195a2c9b6251f578d1d4904b87c3c8461237cf97b19f0bafd52b8e64d33a",
     "b738d42ecf91": "0e4e5aa334c3d239cf055e85f1883e732e1b35ed95e252cab3308bc73df43deb",
     "c15f4b928aa3": "e979751770646eb6fe9a48866fce99aa08d3f62a9ea212fa7f156a75c701efc7",
+    "d8e2a604b731": "5f5fbbc5faedfff59a3b3176424456afad9c7bafed2a95d167c82747961968c7",
+    "e9b732df914c": "657be6998faa1017501d90ff235aeaea4e64be632ff99bb3941ba1cd11553e30",
 }
 HEAD = list(REVISIONS)[-1]
 
@@ -155,6 +157,7 @@ def smoke(path):
     with closing(connect(path)) as conn:
         require(schema(conn) == HEAD, "Did not reach reviewed schema")
         public = {r[0] for r in conn.execute("SELECT id FROM project WHERE is_published=1")}
+        poems = [r[0] for r in conn.execute("SELECT id FROM poem WHERE is_published=1 ORDER BY display_order,id")]
     try:
         with app.test_client() as client:
             for url in ("/", "/auth/login", "/poetry", "/static/css/jiannan.css",
@@ -168,7 +171,9 @@ def smoke(path):
                 finally:
                     response.close()
             require(client.get("/admin/").status_code in (302, 303), "Admin should require authentication")
-            require(client.get("/api/poems").get_json() == [], "Unexpected poems in unconfigured site")
+            require(client.post("/api/poetry-sync", json={}).status_code == 403, "Unsigned poetry write")
+            entries = client.get("/api/poems").get_json()
+            require(isinstance(entries, list) and [p["id"] for p in entries] == poems, "Public poetry mismatch")
             items = client.get("/api/projects").get_json()
             require(isinstance(items, list) and {p["id"] for p in items} == public, "Public listing mismatch")
     finally:

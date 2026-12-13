@@ -36,6 +36,26 @@ def load_user(id):
     return db.session.get(User, int(id))
 
 
+class Poem(db.Model):
+    """One reader copy per permanent website link, independent of its title."""
+    __tablename__ = "poem"
+    __table_args__ = (
+        sa.CheckConstraint("language IN ('zh', 'en')", name="ck_poem_language"),
+        sa.CheckConstraint("trim(title) <> '' AND trim(author) <> '' AND trim(content) <> ''",
+                           name="ck_poem_text"),
+    )
+
+    id: so.Mapped[str] = so.mapped_column(sa.String(64), primary_key=True)
+    title: so.Mapped[str] = so.mapped_column(sa.Text)
+    pattern: so.Mapped[str] = so.mapped_column(sa.Text, server_default="")
+    author: so.Mapped[str] = so.mapped_column(sa.Text)
+    language: so.Mapped[str] = so.mapped_column(sa.String(2))
+    content: so.Mapped[str] = so.mapped_column(sa.Text)
+    translation: so.Mapped[str] = so.mapped_column(sa.Text, server_default="")
+    display_order: so.Mapped[int] = so.mapped_column(server_default="0")
+    is_published: so.Mapped[bool] = so.mapped_column(server_default=sa.false())
+
+
 # === 2. 项目/作品模型 ===
 class Project(db.Model):
     __tablename__ = 'project'

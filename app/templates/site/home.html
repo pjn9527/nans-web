@@ -22,7 +22,7 @@
 {% elif selection %}
     <h2 class="heading">{{ t("诗词选读", "Selected poetry") }}</h2>
     {% for poem in selection %}
-    <a class="entry poem" href="{{ poem.url }}" lang="zh-CN">
+    <a class="entry poem" href="{{ poem.url }}" lang="{{ poem.language }}">
         <img class="cover" alt="" src="{{ url_for('static', filename='assets/verse-' ~ loop.index ~ '.svg') }}">
         <div>
             <h3>{{ title(poem) }}</h3>
