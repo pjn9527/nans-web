@@ -58,6 +58,10 @@
         <div class="text-window" tabindex="0" role="region" aria-label="原文" data-label-en="Original poem">
             <div id="original" lang="{{ current.language }}">{{ current.content }}</div>
         </div>
+        <button type="button" class="translation-pull" aria-controls="translation" hidden>
+            {{ icon("right") }}
+            <span>{{ t("上拉稍停，查看译文", "Pull up and hold for translation") }}</span>
+        </button>
         <button type="button" class="turn next" aria-label="下一首" data-label-en="Next poem">{{ icon("right") }}</button>
         <div class="progress" aria-hidden="true"></div>
         <div class="no-results" hidden>
@@ -70,6 +74,9 @@
             <h1>{{ title(current) }}</h1>
             <div class="author">{{ current.author }}</div>
         </header>
+        <button type="button" class="translation-shade" aria-controls="translation">
+            <span>{{ t("轻点空白处，返回原文", "Tap outside to return to the poem") }}</span>
+        </button>
         <section id="translation" tabindex="0" aria-labelledby="translation-heading" {% if not current.translation %}hidden{% endif %}>
             <h2 id="translation-heading"><span aria-hidden="true">✦</span> {{ t("译文", "Chinese translation") }}</h2>
             <p lang="zh-CN">{{ current.translation }}</p>

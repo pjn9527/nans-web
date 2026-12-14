@@ -12,6 +12,9 @@
     const strip = $('.strip');
     const translation = $('#translation');
     const toggle = $('[data-panel=translation]');
+    const pull = $('.translation-pull');
+    const shade = $('.translation-shade');
+    const behindSheet = reader.querySelectorAll('.stage, .poem-header, .strip');
     const layout = $('[data-action=layout]');
     const play = $('.play');
     const progress = $('.progress');
@@ -32,7 +35,14 @@
     try { vertical = localStorage.getItem('jiannan.verseLayout') === 'vertical-lr'; } catch { /* Storage disabled */ }
     let timer = null;
     let fitRequest;
+    let opener;
+    let touch;
+    let gesture;
+    let holdTimer;
+    let dragged = false;
     const period = 6000;
+    const pullDistance = 24;
+    const holdTime = 400;
 
     function make(tag, text, className) {
         const element = document.createElement(tag);
@@ -86,39 +96,59 @@
         const at = columns ? frame.scrollLeft : frame.scrollTop;
         frame.classList.toggle('has-start', at > 1);
         frame.classList.toggle('has-end', distance - at > 1);
+        if (gesture && distance - at > 1) cancelPull();
     }
 
-    function fit() {
+    function fit(reset = true) {
+        // Resizing the mobile viewport (e.g. browser controls) is not a new poem.
+        if (!reset && fitRequest) return;
         cancelAnimationFrame(fitRequest);
         fitRequest = requestAnimationFrame(() => {
+            fitRequest = null;
             if (!current || !frame.clientWidth) return;
             if (current.language === 'zh') fitChinese();
-            frame.scrollLeft = 0;
-            frame.scrollTop = 0;
+            if (reset || !mobile.matches) frame.scrollTo(0, 0);
             scrollEdges();
         });
     }
 
     function updatePanel() {
+        cancelPull();
         updateLayout();
         const view = reader.dataset.view;
         const shown = Boolean(current?.translation) && (mobile.matches ? view === 'translation' : sideBySide);
+        const sheetOpen = mobile.matches && shown;
         toggle.hidden = !current?.translation;
-        translation.hidden = !shown;
+        pull.hidden = !mobile.matches || !current?.translation;
+        // On phones CSS keeps the sheet mounted for its exit animation.
+        translation.hidden = mobile.matches ? !current?.translation : !shown;
+        translation.inert = !shown;
+        shade.inert = !sheetOpen;
+        for (const el of behindSheet) el.inert = sheetOpen;
         toggle.setAttribute('aria-expanded', String(shown));
+        pull.setAttribute('aria-expanded', String(sheetOpen));
+        pull.setAttribute('aria-label', t('上拉稍停或轻点查看译文', 'Pull up and hold or tap to read the translation'));
         toggle.textContent = mobile.matches && shown ? t('原文', 'Original') : t('译文', 'Translation');
         toggle.title = shown ? t('收起译文', 'Hide translation') : t('查看译文', 'Show translation');
         reader.classList.toggle('wide', !shown);
         $('[data-panel=catalog]').setAttribute('aria-expanded', String(view === 'catalog'));
     }
 
-    function panel(view) {
+    function panel(view, source = toggle) {
+        const wasOpen = reader.dataset.view === 'translation';
+        touch = null;
         reader.dataset.view = view;
         updatePanel();
         if (view === 'catalog') {
             catalog.querySelector('[aria-current]')?.scrollIntoView({block: 'nearest'});
         }
-        if (view === 'translation') translation.scrollTop = 0;
+        if (view === 'translation') {
+            opener = source;
+            translation.scrollTop = 0;
+            translation.focus({preventScroll:true});
+        } else if (wasOpen && !view && mobile.matches) {
+            opener?.focus({preventScroll:true});
+        }
     }
 
     function updateLabels() {
@@ -280,6 +310,11 @@
             try { localStorage.setItem('jiannan.verseLayout', vertical ? 'vertical-lr' : 'horizontal-tb'); } catch { /* Storage disabled */ }
             updateLayout();
             fit();
+        } else if (button === shade) {
+            panel('');
+        } else if (button === pull) {
+            // Browsers may synthesize a click after an interrupted drag.
+            if (!reader.dataset.view && (!dragged || event.detail === 0)) panel('translation', pull);
         } else if (view === 'translation' && !mobile.matches) {
             sideBySide = !sideBySide;
             updatePanel();
@@ -314,24 +349,106 @@
             step(event.key === 'ArrowLeft' ? -1 : 1);
         }
     });
-    let touch;
-    frame.addEventListener('touchstart', e => {
-        touch = e.touches.length === 1 && frame.scrollWidth <= frame.clientWidth + 1 ? e.touches[0] : null;
+    // A tap during momentum scrolling can stop the scroll without firing click.
+    // Consume it on the backdrop so it cannot also tap the poem underneath.
+    shade.addEventListener('touchstart', e => {
+        touch = e.touches.length === 1 ? e.touches[0] : null;
     }, {passive: true});
-    frame.addEventListener('touchend', e => {
+    shade.addEventListener('touchend', e => {
         if (!touch) return;
-        const dx = e.changedTouches[0].clientX - touch.clientX;
-        const dy = e.changedTouches[0].clientY - touch.clientY;
-        if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.6)) step(dx < 0 ? 1 : -1);
+        const end = e.changedTouches[0];
+        const distance = Math.hypot(end.clientX - touch.clientX, end.clientY - touch.clientY);
         touch = null;
+        e.preventDefault();
+        if (distance < 10) panel('');
+    }, {passive: false});
+
+    function cancelPull() {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        gesture = null;
+        pull.classList.remove('holding');
+    }
+
+    // Only a fresh upward pull at the end can open the sheet. Scrolling to the
+    // last line, selecting text or holding still on a word must not open it.
+    function startPull(point) {
+        cancelPull();
+        dragged = false;
+        if (pull.hidden || reader.dataset.view || frame.classList.contains('has-end')) return;
+        gesture = {x:point.clientX, y:point.clientY};
+    }
+
+    function movePull(point) {
+        if (!gesture) return;
+        const up = gesture.y - point.clientY;
+        const side = Math.abs(point.clientX - gesture.x);
+        if (side > 8 || Math.abs(up) > 8) dragged = true;
+        if (up < -8 || (side > 12 && side > up)) return cancelPull();
+        if (up < pullDistance || up < side * 1.6) {
+            if (holdTimer) cancelPull();
+            return;
+        }
+        if (holdTimer) return;
+        pull.classList.add('holding');
+        holdTimer = setTimeout(() => {
+            stop();
+            panel('translation', pull);
+        }, holdTime);
+    }
+
+    // The hint owns its drag. The poem itself keeps native scrolling and selection.
+    pull.addEventListener('pointerdown', e => {
+        if (!e.isPrimary || e.button !== 0) return cancelPull();
+        startPull(e);
+        pull.setPointerCapture(e.pointerId);
+    });
+    pull.addEventListener('pointermove', e => {
+        if (pull.hasPointerCapture(e.pointerId)) movePull(e);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        pull.addEventListener(type, cancelPull);
+    }
+
+    function swipeDirection(point, threshold) {
+        if (!touch) return 0;
+        const dx = point.clientX - touch.clientX;
+        const dy = point.clientY - touch.clientY;
+        if (Math.abs(dx) <= Math.max(threshold, Math.abs(dy) * 1.6)) return 0;
+        return dx < 0 ? 1 : -1;
+    }
+
+    frame.addEventListener('touchstart', e => {
+        touch = null;
+        if (e.touches.length !== 1 || window.getSelection()?.isCollapsed === false) return cancelPull();
+        if (frame.scrollWidth <= frame.clientWidth + 1) touch = e.touches[0];
+        startPull(e.touches[0]);
     }, {passive: true});
+    frame.addEventListener('touchmove', e => {
+        if (e.touches.length !== 1) { touch = null; return cancelPull(); }
+        const point = e.touches[0];
+        // A browser fling competing with a page turn can swallow the next tap.
+        if (mobile.matches && e.cancelable && swipeDirection(point, 12)) e.preventDefault();
+        movePull(point);
+    }, {passive: false});
+    frame.addEventListener('touchend', e => {
+        cancelPull();
+        const direction = swipeDirection(e.changedTouches[0], 48);
+        touch = null;
+        if (direction) step(direction);
+    }, {passive: true});
+    frame.addEventListener('touchcancel', () => { touch = null; cancelPull(); }, {passive:true});
+    window.addEventListener('blur', cancelPull);
     frame.addEventListener('scroll', scrollEdges, {passive: true});
     frame.addEventListener('wheel', event => {
         if (!reader.classList.contains('vertical') || event.ctrlKey || event.deltaX || frame.scrollWidth <= frame.clientWidth) return;
         event.preventDefault();
         frame.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : 1);
     }, {passive: false});
-    reader.addEventListener('pointerdown', e => { if (!e.target.closest('.play')) stop(); });
+    reader.addEventListener('pointerdown', e => {
+        if (!e.isPrimary) { touch = null; cancelPull(); }
+        if (!e.target.closest('.play')) stop();
+    });
     reader.addEventListener('wheel', stop, {passive: true});
     search.addEventListener('input', filter);
     search.addEventListener('focus', stop);
@@ -339,9 +456,10 @@
     sort.addEventListener('change', filter);
     mobile.addEventListener('change', () => panel(''));
     document.addEventListener('languagechange', localize);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-    new ResizeObserver(fit).observe(frame);
-    document.fonts.ready.then(fit);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelPull(); stop(); } });
+    const refit = () => fit(false);
+    new ResizeObserver(refit).observe(frame);
+    document.fonts.ready.then(refit);
     setLanguage('');
     localize();
     display(current);

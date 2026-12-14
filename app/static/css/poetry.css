@@ -198,6 +198,7 @@ html[lang=en] .book-bar [data-action=layout] { margin-right: 12px; }
 .author { margin-top: 12px; font-size: 14px; letter-spacing: .22em; color: var(--steel); }
 .author::before { content: ""; width: 16px; height: 1px; margin-right: 8px; background: currentColor; }
 .author button { letter-spacing: inherit; }
+.translation-pull, .translation-shade { display: none; }
 #translation { overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: var(--side); }
 #translation h2 { font-size: 13px; font-weight: 600; color: var(--steel); letter-spacing: .1em; margin-bottom: 14px; }
 #translation p { font: 17px/1.82 var(--book); white-space: pre-line; }
@@ -213,11 +214,12 @@ html[lang=en] .book-bar [data-action=layout] { margin-right: 12px; }
 @media (max-width: 880px) {
     .reader { grid-template-columns: minmax(0, 1fr); grid-template-rows: 48px auto minmax(0, 1fr) var(--strip); --side: 20px; }
     .reader:not(.single) { --strip: clamp(88px, 12vh, 104px); }
-    .book-bar { grid-column: 1; padding: 0 5px; border-bottom: var(--rule); justify-content: space-between; }
+    .book-bar { grid-column: 1; padding: 0 5px; border-bottom: var(--rule); justify-content: space-between; z-index: 6; background: var(--paper); }
     .home { margin-right: 0; padding-inline: 3px; }
     .book-bar [data-panel] { display: flex; }
     .stage { grid-column: 1; grid-row: 3; }
     .text-window { inset: 5% 40px; }
+    .reader:not(.vertical) .text-window { touch-action: pan-y pinch-zoom; }
     #original { font-size: clamp(18px, 5.2vw, 23px); line-height: 1.85; letter-spacing: .04em; }
     .vertical #original { line-height: 1.78; letter-spacing: .07em; }
     #original:lang(en) { font-size: clamp(17px, 4.7vw, 21px); }
@@ -234,10 +236,9 @@ html[lang=en] .book-bar [data-action=layout] { margin-right: 12px; }
     .poem-header { grid-column: 1; grid-row: 2; padding: 14px 17px 12px; }
     .poem-header h1 { font-size: clamp(21px, 5.5vw, 27px); }
     .author { font-size: 13px; margin-top: 5px; }
-    #catalog, #translation { display: none; grid-column: 1; grid-row: 2 / -1; z-index: 3; border: none; background: var(--paper); }
+    #catalog { display: none; grid-column: 1; grid-row: 2 / -1; z-index: 3; border: none; background: var(--paper); }
     .reader[data-view=catalog] #catalog { display: flex; }
-    .reader[data-view=translation] #translation { display: block; grid-row: 3 / -1; }
-    .reader[data-view=catalog] .poem-header, .reader:is([data-view=catalog],[data-view=translation]) :is(.stage,.strip) { visibility: hidden; }
+    .reader[data-view=catalog] :is(.poem-header,.stage,.strip) { visibility: hidden; }
     .search-box { padding: 14px 17px 6px; }
     #search { font-size: 16px; }
     .languages { gap: 22px; margin-block: 1px; }
@@ -246,7 +247,108 @@ html[lang=en] .book-bar [data-action=layout] { margin-right: 12px; }
     .filters { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); margin-bottom: 5px; }
     .index-item { padding-block: 12px; }
     .book-signature { padding-block: 12px; }
+    /* Keep the original scroll box in place underneath the translation. */
+    .reader {
+        --pull-height: clamp(44px, 7dvh, 56px);
+        --sheet-top: max(96px, 15%);
+        --sheet-margin: clamp(18px, 6%, 38px);
+        --sheet-time: .3s;
+        --shade: #231e179e;
+    }
+    [data-theme=dark] .reader { --shade: #06080bb5; }
+    .text-window:has(+ .translation-pull:not([hidden])) {
+        bottom: max(5%, var(--pull-height));
+        overscroll-behavior-y: contain;
+    }
+    .translation-pull {
+        display: flex;
+        position: absolute;
+        inset: auto 40px 0;
+        height: var(--pull-height);
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 1px;
+        font-size: 13px;
+        letter-spacing: .06em;
+        color: var(--steel);
+        opacity: .9;
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    .translation-pull .icon { width: 16px; height: 16px; transform: rotate(-90deg); }
+    .text-window.has-end + .translation-pull { visibility: hidden; opacity: 0; }
+    .translation-pull.holding { color: var(--gold); }
+    .translation-pull.holding > * { translate: 0 -4px; }
+    .translation-shade, #translation {
+        position: absolute;
+        visibility: hidden;
+        pointer-events: none;
+    }
+    .translation-shade {
+        display: grid;
+        inset: 0;
+        z-index: 4;
+        grid-template-rows: 48px calc(var(--sheet-top) - 48px) 1fr;
+        place-items: center;
+        color: #f4efe6;
+        background: var(--shade);
+        -webkit-backdrop-filter: blur(5px);
+        backdrop-filter: blur(5px);
+        font-size: 13px;
+        letter-spacing: .06em;
+        touch-action: none;
+        opacity: 0;
+        transition: visibility 0s linear var(--sheet-time), opacity var(--sheet-time);
+    }
+    .translation-shade > span { grid-row: 2; }
+    #translation {
+        inset: var(--sheet-top) var(--sheet-margin) 0;
+        z-index: 5;
+        padding: 0 var(--side) calc(24px + env(safe-area-inset-bottom, 0px));
+        background: var(--paper);
+        border-radius: 15px 15px 0 0;
+        box-shadow: 0 -4px 24px #0001;
+        transform: translateY(105%);
+        transition: visibility 0s linear var(--sheet-time), transform var(--sheet-time) cubic-bezier(.22,.72,.21,1);
+    }
+    #translation h2 {
+        position: sticky;
+        top: 0;
+        margin: 0;
+        padding: 13px 0 12px;
+        text-align: center;
+        font: 18px/1.45 var(--book);
+        color: var(--gold);
+        background: var(--paper);
+    }
+    #translation h2::before {
+        content: "";
+        display: block;
+        margin: 0 auto 14px;
+        width: 30px;
+        height: 3px;
+        border-radius: 3px;
+        background: var(--line);
+    }
+    #translation h2 [aria-hidden] { display: none; }
     #translation p { font-size: 18px; }
+    .reader[data-view=translation] :is(.translation-shade, #translation) {
+        visibility: visible;
+        pointer-events: auto;
+        transition-delay: 0s;
+    }
+    .reader[data-view=translation] .translation-shade { opacity: 1; }
+    .reader[data-view=translation] #translation { transform: translateY(0); }
+}
+@media (max-width: 880px) and (prefers-reduced-motion:no-preference) {
+    .translation-pull { transition: opacity .18s; }
+    .translation-pull > * { transition: translate .2s ease-out; }
+}
+@media (max-width: 880px) and (prefers-reduced-motion:reduce) {
+    .reader { --sheet-time: 0s; }
 }
 @media (max-height: 520px) {
     .reader { min-height: 300px; }
